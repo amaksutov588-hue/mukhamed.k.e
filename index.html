@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MiniLMS — платформа онлайн-курсов</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0f1720;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --accent:#06b06a;
+    --accent2:#ff6b6b;
+    --glass: rgba(255,255,255,0.06);
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial; background:linear-gradient(180deg,#071021,#0b1220); color:#072018; padding:28px; display:flex; justify-content:center;}
+  .frame{width:100%; max-width:1200px; min-height:80vh; background:var(--card); border-radius:16px; padding:20px; box-shadow:0 14px 40px rgba(2,6,23,0.5); display:flex; flex-direction:column; gap:16px;}
+  header{display:flex; justify-content:space-between; align-items:center; gap:12px}
+  .brand{display:flex; gap:12px; align-items:center}
+  .logo{width:56px; height:56px; border-radius:12px; display:flex; align-items:center; justify-content:center; color:white; font-weight:800; background:linear-gradient(135deg,var(--accent), #0ea36b)}
+  h1{margin:0; font-size:20px}
+  .top-actions{display:flex; gap:8px; align-items:center}
+
+  /* layout */
+  .main{display:grid; grid-template-columns: 1fr 360px; gap:18px}
+  .courses{display:flex; flex-direction:column; gap:12px}
+  .controls{display:flex; justify-content:space-between; align-items:center}
+  input[type="search"]{padding:10px 12px; border-radius:10px; border:1px solid #e6e9ee; width:320px}
+
+  .grid{display:grid; grid-template-columns: repeat(auto-fill,minmax(240px,1fr)); gap:14px}
+  .course-card{background:linear-gradient(180deg,#fff,#fbfeff); border-radius:12px; overflow:hidden; box-shadow:0 8px 18px rgba(2,6,23,0.06); display:flex; flex-direction:column}
+  .course-thumb{height:140px; background:linear-gradient(120deg,#fce7f3,#e6f7ff); display:flex; align-items:center; justify-content:center}
+  .course-thumb img{width:100%; height:100%; object-fit:cover}
+  .course-body{padding:12px; display:flex; flex-direction:column; gap:8px}
+  .meta{font-size:13px; color:var(--muted)}
+  .btn{padding:8px 12px; border-radius:10px; border:0; cursor:pointer; font-weight:600}
+  .btn.primary{background:linear-gradient(90deg,var(--accent),#0ea36b); color:white}
+  .btn.ghost{background:transparent; border:1px solid #e6eef2}
+
+  /* sidebar */
+  .sidebar{background:linear-gradient(180deg, rgba(6,176,116,0.06), rgba(6,176,116,0.03)); border-radius:12px; padding:12px}
+  .panel{background:white; border-radius:10px; padding:10px; box-shadow:0 6px 18px rgba(2,6,23,0.04)}
+
+  /* course page */
+  .course-view{display:flex; flex-direction:column; gap:12px}
+  .lessons{display:flex; flex-direction:column; gap:8px}
+  .lesson{display:flex; gap:10px; align-items:center; padding:8px; border-radius:8px; background:#fafafa}
+  .lesson.playing{background:linear-gradient(90deg,#fff9eb,#fff)}
+  .lesson .title{font-weight:600}
+  .video-sim{height:320px; border-radius:10px; background:linear-gradient(180deg,#000,#222); display:flex; align-items:center; justify-content:center; color:white; position:relative}
+  .video-sim .play{position:absolute; width:72px; height:72px; border-radius:50%; background:rgba(255,255,255,0.1); display:flex; align-items:center; justify-content:center; font-size:32px}
+
+  /* quiz */
+  .quiz{background:#fff; padding:12px; border-radius:10px}
+  .q-option{display:block; padding:8px 10px; border-radius:8px; border:1px solid #eef2f7; margin-top:8px; cursor:pointer}
+
+  /* certificate */
+  .certificate{padding:20px; border-radius:10px; text-align:center; background:linear-gradient(180deg,#fff,#f9fff6)}
+  .cert-title{font-size:22px; font-weight:800; color:var(--accent)}
+  .cert-body{margin-top:12px}
+
+  /* colorful theme (toggle) */
+  .colorful { --accent: #7c3aed; --accent2: #f97316; background:linear-gradient(180deg,#fff,#fff7ed); }
+  .colorful .logo{background:linear-gradient(135deg,#7c3aed,#06b6d4)}
+  .colorful .course-thumb{filter: hue-rotate(10deg) saturate(1.05)}
+  .controls .pill{background:linear-gradient(90deg,#7c3aed,#06b6d4); color:white; padding:8px 12px; border-radius:999px}
+
+  footer{display:flex; justify-content:space-between; color:var(--muted); font-size:13px; margin-top:8px; padding-top:8px; border-top:1px solid #f3f5f7}
+  @media (max-width:980px){ .main{grid-template-columns:1fr} .sidebar{order:2} .video-sim{height:240px} }
+</style>
+</head>
+<body>
+  <div class="frame" id="app">
+    <header>
+      <div class="brand">
+        <div class="logo">ML</div>
+        <div>
+          <h1>MiniLMS — платформа онлайн-курсoв</h1>
+          <div style="font-size:13px;color:var(--muted)">Планируйте, публикуйте уроки и следите за успеваемостью</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <input id="search" type="search" placeholder="Поиск курсов, уроков..." />
+        <select id="role" title="Роль" style="padding:8px;border-radius:8px">
+          <option value="student">Студент</option>
+          <option value="instructor">Преподаватель</option>
+          <option value="admin">Администратор</option>
+        </select>
+        <button class="btn ghost" id="theme-toggle">Переключить тему</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Left: Courses / Course view -->
+      <section>
+        <div class="controls">
+          <div style="display:flex; gap:8px; align-items:center">
+            <div class="pill" id="current-section">Каталог курсов</div>
+            <select id="category-filter"><option value="all">Все темы</option><option>IT</option><option>Design</option><option>Бизнес</option></select>
+          </div>
+
+          <div style="display:flex; gap:8px">
+            <button class="btn primary" id="create-course" title="Создать курс">＋ Создать курс</button>
+            <div style="color:var(--muted); align-self:center" id="course-count">0 курсов</div>
+          </div>
+        </div>
+
+        <!-- catalog -->
+        <div id="catalog" class="courses">
+          <div class="grid" id="course-grid"></div>
+        </div>
+
+        <!-- course detail (hidden by default) -->
+        <div id="course-view" class="course-view" style="display:none">
+          <div style="display:flex; gap:12px; align-items:center; justify-content:space-between">
+            <div>
+              <h2 id="cv-title">Курс — название</h2>
+              <div class="meta" id="cv-desc">Короткое описание курса</div>
+            </div>
+            <div style="display:flex; gap:8px">
+              <button class="btn ghost" id="back-to-catalog">← Назад</button>
+              <button class="btn primary" id="enroll-btn">Записаться</button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 320px; gap:12px; align-items:start">
+            <div>
+              <div class="video-sim" id="course-banner">
+                <div style="position:absolute; left:16px; top:12px; background:rgba(255,255,255,0.12); padding:6px 8px; border-radius:8px; font-weight:700; color:white" id="course-tag">IT — Базовый</div>
+                <div style="font-size:28px; font-weight:700; color:rgba(255,255,255,0.95)" id="course-big-title">Название курса</div>
+                <div class="play">▶</div>
+              </div>
+
+              <h3 style="margin-top:12px">Уроки</h3>
+              <div class="lessons" id="lesson-list"></div>
+
+              <h3 style="margin-top:12px">Материалы</h3>
+              <div id="materials-list" class="meta">Пока нет материалов</div>
+
+              <div id="quiz-area" style="margin-top:12px; display:none"></div>
+            </div>
+
+            <aside class="sidebar panel">
+              <h4>Информация</h4>
+              <div class="meta">Автор: <span id="course-author">—</span></div>
+              <div class="meta">Студентов записано: <strong id="course-enrolled">0</strong></div>
+              <div style="margin-top:10px">
+                <label><strong>Загрузить материал (только для инструкции)</strong></label>
+                <input type="file" id="file-upload" />
+                <button class="btn ghost" id="publish-material" style="margin-top:6px">Опубликовать</button>
+              </div>
+
+              <div style="margin-top:12px">
+                <h4>Прогресс</h4>
+                <div id="progress-list" class="meta">Нет данных</div>
+                <button class="btn primary" id="generate-cert" style="margin-top:10px">Сгенерировать сертификат</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: sidebar: profile / admin -->
+      <aside class="sidebar panel">
+        <div style="display:flex; gap:8px; align-items:center; justify-content:space-between">
+          <div>
+            <strong id="profile-name">Гость</strong>
+            <div class="meta" id="profile-role">Роль: Гость</div>
+          </div>
+          <div>
+            <button class="btn ghost" id="btn-login">Войти</button>
+          </div>
+        </div>
+
+        <hr style="margin:12px 0" />
+        <div>
+          <h4>Мои курсы</h4>
+          <div id="my-courses" class="meta">Не записан</div>
+        </div>
+
+        <div style="margin-top:12px">
+          <h4>Админ / Инструктор</h4>
+          <button class="btn ghost" id="open-instructor">Панель</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <h4>Поиск и фильтр</h4>
+          <input id="quick-search" placeholder="Поиск по урокам..." style="padding:8px;border-radius:8px;border:1px solid #eee;width:100%"/>
+        </div>
+      </aside>
+    </main>
+
+    <footer>
+      <div>© MiniLMS — 2025</div>
+      <div class="meta">Demo — локальная версия. Сохранение в localStorage.</div>
+    </footer>
+  </div>
+
+  <!-- Certificate page (hidden) -->
+  <div id="cert-page" style="display:none; padding:40px; font-family:Inter,Arial;">
+    <div class="certificate">
+      <div style="font-size:18px; color:var(--muted)">СЕРТИФИКАТ</div>
+      <div class="cert-title" id="cert-course">Курс: —</div>
+      <div class="cert-body" id="cert-body">
+        Настоящим удостоверяется, что <strong id="cert-name">Имя</strong> успешно завершил(а) курс и продемонстрировал(а) знание материала.
+      </div>
+      <div style="margin-top:18px" class="meta">Дата: <span id="cert-date"></span></div>
+    </div>
+  </div>
+
+<script>
+/* -----------------------------
+   MiniLMS — client-only demo
+   - Сохраняет курсы, уроки, прогресс в localStorage
+   - Поддерживает роли: student / instructor / admin (симуляция)
+   - Инструктор может создавать курс и публиковать материалы (локально)
+   - Простой тест: викторина для урока
+   - Сертификат: печать сертификата через window.print()
+   ----------------------------- */
+
+const LS_KEYS = { courses:'mlms_courses_v1', users:'mlms_users_v1', profile:'mlms_profile_v1' };
+
+// --- sample data (if no saved courses) ---
+const SAMPLE = [
+  {
+    id: 101, title:"Введение в Web-разработку", desc:"HTML, CSS, JS — основы для начинающих", tag:"IT — Базовый", thumbnail: sampleImage('web'), author:"Admin",
+    lessons: [
+      {id:1, title:"HTML — первые шаги", kind:"video", content:"Краткое видео по структуре HTML.", duration:"8 мин", quiz: null},
+      {id:2, title:"CSS — стили и макеты", kind:"video", content:"Основы CSS: селекторы, свойства.", duration:"12 мин", quiz:{q:"Что такое CSS?", options:["Язык разметки","Язык стилей","Язык программирования","База данных"], answer:1}},
+      {id:3, title:"JS — взаимодействие", kind:"text", content:"Краткий урок по DOM и событиям.", duration:"15 мин", quiz:null}
+    ],
+    materials: [],
+    enrolled: []
+  },
+  {
+    id: 102, title:"Дизайн интерфейсов — основы", desc:"Цвет, типографика и композиция", tag:"Design", thumbnail: sampleImage('design'), author:"Марина",
+    lessons: [
+      {id:10, title:"Цвет и контраст", kind:"text", content:"Психология цвета и лучшие практики.", duration:"10 мин", quiz:null},
+      {id:11, title:"Типографика для интерфейсов", kind:"video", content:"Подбор шрифтов и иерархия.", duration:"9 мин", quiz:{q:"Что важнее в типографике?", options:["Размер","Цвет","Пробелы","Все равно"], answer:2}}
+    ],
+    materials: [],
+    enrolled: []
+  }
+];
+
+function sampleImage(kind){
+  // simple SVG data URI placeholder with colorful background
+  const colors = {web: ['#E6F7FF','#E0F2FE'], design:['#FFF0F6','#FFE7D9'], biz:['#F6FFF0','#E6FFED']};
+  const c = (colors[kind] || colors.web)[0];
+  const text = kind === 'web' ? 'Web' : (kind === 'design' ? 'Design' : 'Course');
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='800' height='400'><rect width='100%' height='100%' fill='${c}'/><text x='50%' y='50%' fill='#0b2a3a' font-size='48' font-family='Inter' text-anchor='middle' dominant-baseline='middle'>${text}</text></svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+// --- load/save ---
+function loadJSON(key, fallback){
+  try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; } catch(e){ return fallback; }
+}
+function saveJSON(key, obj){ localStorage.setItem(key, JSON.stringify(obj)); }
+
+let courses = loadJSON(LS_KEYS.courses, SAMPLE);
+let profile = loadJSON(LS_KEYS.profile, {name: null, role: 'student', enrolled: []});
+
+// UI refs
+const courseGrid = document.getElementById('course-grid');
+const courseCount = document.getElementById('course-count');
+const catalog = document.getElementById('catalog');
+const courseView = document.getElementById('course-view');
+const courseTitle = document.getElementById('cv-title');
+const courseDesc = document.getElementById('cv-desc');
+const courseAuthor = document.getElementById('course-author');
+const courseEnrolled = document.getElementById('course-enrolled');
+const lessonList = document.getElementById('lesson-list');
+const materialsList = document.getElementById('materials-list');
+const profileName = document.getElementById('profile-name');
+const profileRole = document.getElementById('profile-role');
+const myCourses = document.getElementById('my-courses');
+const currentSection = document.getElementById('current-section');
+const courseTag = document.getElementById('course-tag');
+const courseBigTitle = document.getElementById('course-big-title');
+const publishBtn = document.getElementById('publish-material');
+const fileUpload = document.getElementById('file-upload');
+const progressList = document.getElementById('progress-list');
+const generateCert = document.getElementById('generate-cert');
+const certPage = document.getElementById('cert-page');
+
+let activeCourse = null;
+
+// --- render catalog ---
+function renderCatalog(filter='all'){
+  courseGrid.innerHTML = '';
+  const list = courses.filter(c => filter === 'all' || c.tag === filter);
+  list.forEach(c=>{
+    const el = document.createElement('article'); el.className = 'course-card';
+    el.innerHTML = `
+      <div class="course-thumb"><img src="${c.thumbnail}" alt="${c.title}"></div>
+      <div class="course-body">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start">
+          <div style="max-width:70%"><strong>${c.title}</strong><div class="meta">${c.desc}</div></div>
+          <div style="text-align:right"><div class="meta">${c.tag}</div><div style="font-weight:700;color:var(--accent)">${c.lessons.length} уроков</div></div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:8px">
+          <button class="btn primary" data-action="open" data-id="${c.id}">Открыть</button>
+          <button class="btn ghost" data-action="enroll" data-id="${c.id}">Записаться</button>
+          <button class="btn ghost" data-action="share" data-id="${c.id}">Поделиться</button>
+        </div>
+      </div>
+    `;
+    courseGrid.appendChild(el);
+  });
+  courseCount.textContent = `${list.length} курсов`;
+}
+renderCatalog();
+
+// --- interactions ---
+document.getElementById('create-course').addEventListener('click', ()=>{
+  const role = document.getElementById('role').value;
+  if(role !== 'instructor' && role !== 'admin'){ alert('Только преподаватель или админ может создать курс. Выберите роль вверху.'); return; }
+  const title = prompt('Название курса:');
+  if(!title) return;
+  const desc = prompt('Краткое описание:','Новый курс');
+  const tag = prompt('Тег/категория (IT/Design/Бизнес):','IT');
+  const id = Date.now();
+  const newCourse = { id, title, desc, tag, thumbnail: sampleImage('biz'), author: profile.name || 'Инструктор', lessons: [], materials: [], enrolled: [] };
+  courses.unshift(newCourse);
+  saveJSON(LS_KEYS.courses, courses);
+  renderCatalog();
+  alert('Курс создан (локально). Теперь вы можете открыть курс и добавить уроки.');
+});
+
+// open course
+courseGrid.addEventListener('click', (e)=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const id = Number(btn.dataset.id);
+  const action = btn.dataset.action;
+  if(action === 'open'){ openCourse(id); }
+  if(action === 'enroll'){ enrollCourse(id); }
+  if(action === 'share'){ alert('Ссылка скопирована (симуляция)'); }
+});
+
+function openCourse(id){
+  activeCourse = courses.find(c=>c.id===id);
+  if(!activeCourse) return;
+  catalog.style.display = 'none';
+  courseView.style.display = 'block';
+  courseTitle.textContent = activeCourse.title;
+  courseDesc.textContent = activeCourse.desc;
+  courseAuthor.textContent = activeCourse.author;
+  courseEnrolled.textContent = activeCourse.enrolled.length;
+  courseTag.textContent = activeCourse.tag;
+  courseBigTitle.textContent = activeCourse.title;
+  renderLessons();
+  renderMaterials();
+  updateProfilePanel();
+  currentSection.textContent = 'Курс: ' + activeCourse.title;
+}
+
+// back to catalog
+document.getElementById('back-to-catalog').addEventListener('click', ()=>{ courseView.style.display='none'; catalog.style.display='block'; currentSection.textContent='Каталог курсов'; });
+
+// enroll
+function enrollCourse(id){
+  const c = courses.find(x=>x.id===id);
+  if(!c) return;
+  const role = document.getElementById('role').value;
+  if(!profile.name){ alert('Пожалуйста, войдите (кнопка справа)'); return; }
+  if(!c.enrolled.includes(profile.name)) c.enrolled.push(profile.name);
+  if(!profile.enrolled.includes(id)) profile.enrolled.push(id);
+  saveJSON(LS_KEYS.courses, courses);
+  saveJSON(LS_KEYS.profile, profile);
+  alert('Вы успешно записались на курс: ' + c.title);
+  if(activeCourse && activeCourse.id === id) courseEnrolled.textContent = c.enrolled.length;
+  updateProfilePanel();
+}
+
+// render lessons
+function renderLessons(){
+  lessonList.innerHTML = '';
+  activeCourse.lessons.forEach(l=>{
+    const div = document.createElement('div'); div.className='lesson';
+    div.innerHTML = `<div style="flex:1"><div class="title">${l.title}</div><div class="meta small">${l.kind} · ${l.duration || ''}</div></div>
+      <div style="display:flex; gap:6px">
+        <button class="btn ghost" data-act="open-lesson" data-id="${l.id}">Открыть</button>
+        ${document.getElementById('role').value !== 'student' ? `<button class="btn ghost" data-act="edit-lesson" data-id="${l.id}">Ред.</button>` : ''}
+      </div>`;
+    lessonList.appendChild(div);
+  });
+  if(activeCourse.lessons.length===0) lessonList.innerHTML='<div class="meta">Уроков ещё нет. Для преподавателя: нажмите "Панель" справа, чтобы добавить.</div>';
+}
+
+// lesson open/edit handlers
+lessonList.addEventListener('click', (e)=>{
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const act = btn.dataset.act;
+  const id = Number(btn.dataset.id);
+  const lesson = activeCourse.lessons.find(x=>x.id===id);
+  if(act === 'open-lesson'){ openLesson(lesson); }
+  if(act === 'edit-lesson'){ editLesson(lesson); }
+});
+
+function openLesson(lesson){
+  // mark as completed for student
+  if(document.getElementById('role').value === 'student' && profile.name){
+    const key = `progress_${profile.name}_${activeCourse.id}`;
+    const prog = loadJSON(key, {});
+    prog[lesson.id] = true;
+    saveJSON(key, prog);
+    renderProgress();
+  }
+
+  // show content / quiz
+  if(lesson.kind === 'video'){
+    showVideoSim(lesson);
+  } else {
+    alert(`${lesson.title}\n\n${lesson.content}\n\n(Текст урока)`);
+  }
+  if(lesson.quiz) showQuiz(lesson);
+}
+
+function showVideoSim(lesson){
+  const txt = `${lesson.title}\n\n[Видео-симуляция]\n\n${lesson.content}\n\n(Нажмите OK чтобы пометить как просмотренное)`;
+  if(confirm(txt)) {
+    // mark progress
+    if(profile.name){
+      const key = `progress_${profile.name}_${activeCourse.id}`;
+      const prog = loadJSON(key, {});
+      prog[lesson.id] = true;
+      saveJSON(key, prog);
+      renderProgress();
+    }
+  }
+}
+
+function showQuiz(lesson){
+  const q = lesson.quiz;
+  const area = document.getElementById('quiz-area');
+  area.style.display = 'block';
+  area.innerHTML = `<div class="quiz"><strong>Викторина: ${q.q}</strong><div id="opts"></div><button class="btn primary" id="submit-quiz">Ответить</button><div id="quiz-result" style="margin-top:8px"></div></div>`;
+  const opts = document.getElementById('opts');
+  q.options.forEach((o,i)=>{
+    const b = document.createElement('label'); b.className='q-option';
+    b.innerHTML = `<input type="radio" name="opt" value="${i}" /> ${o}`;
+    opts.appendChild(b);
+  });
+  document.getElementById('submit-quiz').addEventListener('click', ()=>{
+    const sel = document.querySelector('input[name="opt"]:checked');
+    if(!sel) return alert('Выберите ответ');
+    const val = Number(sel.value);
+    const ok = val === q.answer;
+    document.getElementById('quiz-result').textContent = ok ? 'Правильно! ✅' : 'Неправильно. ❌';
+    // save quiz result to progress
+    if(profile.name){
+      const key = `progress_${profile.name}_${activeCourse.id}`;
+      const prog = loadJSON(key, {});
+      prog[`quiz_${lesson.id}`] = ok;
+      saveJSON(key, prog);
+      renderProgress();
+    }
+  });
+}
+
+// edit lesson (instructor)
+function editLesson(lesson){
+  const role = document.getElementById('role').value;
+  if(role === 'student'){ alert('Нет прав'); return; }
+  const newTitle = prompt('Название урока:', lesson.title);
+  if(!newTitle) return;
+  lesson.title = newTitle;
+  lesson.content = prompt('Содержимое (текст):', lesson.content) || lesson.content;
+  saveJSON(LS_KEYS.courses, courses);
+  renderLessons();
+  alert('Урок обновлён (локально).');
+}
+
+// materials
+function renderMaterials(){
+  if(activeCourse.materials.length === 0) materialsList.innerHTML = '<div class="meta">Нет материалов</div>';
+  else {
+    materialsList.innerHTML = activeCourse.materials.map(m => `<div><a href="#">${m.name}</a> <span class="meta small">(${m.size || '—'})</span></div>`).join('');
+  }
+}
+
+// upload material (simulated)
+publishBtn.addEventListener('click', ()=>{
+  const role = document.getElementById('role').value;
+  if(role === 'student'){ alert('Только преподаватель может публиковать материалы.'); return; }
+  const f = fileUpload.files[0];
+  if(!f){ alert('Выберите файл'); return; }
+  activeCourse.materials.push({ name: f.name, size: Math.round(f.size/1024) + ' KB' });
+  saveJSON(LS_KEYS.courses, courses);
+  renderMaterials();
+  alert('Материал опубликован (локально).');
+});
+
+// progress rendering
+function renderProgress(){
+  const key = `progress_${profile.name}_${activeCourse.id}`;
+  const prog = loadJSON(key, {});
+  const items = activeCourse.lessons.map(l => `<div>${l.title}: ${prog[l.id] ? '✅' : '⏳'}</div>` ).join('');
+  progressList.innerHTML = items || 'Нет данных';
+}
+
+// generate certificate
+generateCert.addEventListener('click', ()=>{
+  if(!profile.name){ alert('Войдите, чтобы получить сертификат'); return; }
+  // very simple condition: все уроки просмотрены или 70% quiz passed
+  const key = `progress_${profile.name}_${activeCourse.id}`;
+  const prog = loadJSON(key, {});
+  const viewed = activeCourse.lessons.filter(l => prog[l.id]).length;
+  const ratio = activeCourse.lessons.length ? viewed / activeCourse.lessons.length : 0;
+  if(ratio < 0.5){ if(!confirm('Вы просмотрели менее 50% уроков. Всё равно сгенерировать сертификат?') ) return; }
+  // prepare certificate page
+  document.getElementById('cert-course').textContent = activeCourse.title;
+  document.getElementById('cert-name').textContent = profile.name;
+  document.getElementById('cert-date').textContent = new Date().toLocaleDateString();
+  // open printable window
+  const w = window.open('', '_blank');
+  w.document.write('<html><head><title>Сертификат</title><style>body{font-family:Inter,Arial;padding:40px} .certificate{border:8px solid #f3f3f3;padding:40px;text-align:center;border-radius:12px}</style></head><body>');
+  w.document.write(document.getElementById('cert-page').innerHTML);
+  w.document.write('</body></html>');
+  w.document.close();
+  w.print();
+});
+
+// role change & login
+document.getElementById('role').addEventListener('change', (e)=>{ updateProfilePanel(); });
+document.getElementById('btn-login').addEventListener('click', ()=>{
+  const name = prompt('Введите ваше имя (для профиля):', profile.name || '');
+  if(!name) return;
+  profile.name = name;
+  saveJSON(LS_KEYS.profile, profile);
+  alert('Вы вошли как ' + name);
+  updateProfilePanel();
+});
+
+function updateProfilePanel(){
+  profileName.textContent = profile.name || 'Гость';
+  profileRole.textContent = 'Роль: ' + (document.getElementById('role').value || profile.role);
+  // my courses
+  if(profile.enrolled && profile.enrolled.length > 0){
+    myCourses.innerHTML = profile.enrolled.map(id => {
+      const c = courses.find(x=>x.id===id);
+      return `<div style="margin-bottom:6px"><a href="#" data-open="${id}">${c ? c.title : '—'}</a></div>`;
+    }).join('');
+  } else myCourses.textContent = 'Пока не записан';
+}
+
+// click my-courses links
+myCourses.addEventListener('click', (e)=>{
+  const a = e.target.closest('a');
+  if(!a) return;
+  const id = Number(a.dataset.open);
+  openCourse(id);
+});
+
+// instructor panel (simple)
+document.getElementById('open-instructor').addEventListener('click', ()=>{
+  const role = document.getElementById('role').value;
+  if(role !== 'instructor' && role !== 'admin'){ alert('Только преподаватель/админ может открыть панель.'); return; }
+  if(!activeCourse){ alert('Откройте курс или создайте новый.'); return; }
+  // panel: add lesson
+  const title = prompt('Название урока:');
+  if(!title) return;
+  const kind = prompt('Тип урока (video/text):','video');
+  const duration = prompt('Продолжительность (пример):','10 мин');
+  const id = Date.now();
+  const qNeeded = confirm('Добавить викторину к уроку?');
+  let quiz = null;
+  if(qNeeded){
+    const q = prompt('Вопрос викторины:','Что такое DOM?');
+    const opts = prompt('Варианты (через | ):','Объект|Строка|Элемент|Событие');
+    const arr = opts.split('|').map(s=>s.trim());
+    const ansIndex = Number(prompt('Номер правильного варианта (от 0):','0'));
+    quiz = { q, options: arr, answer: ansIndex };
+  }
+  activeCourse.lessons.push({ id, title, kind, content: prompt('Краткое содержание урока:', 'Описание...'), duration, quiz });
+  saveJSON(LS_KEYS.courses, courses);
+  renderLessons();
+  alert('Урок добавлен (локально).');
+});
+
+// quick search
+document.getElementById('search').addEventListener('input', (e)=> {
+  const q = e.target.value.toLowerCase();
+  const filtered = courses.filter(c => c.title.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q));
+  courseGrid.innerHTML = '';
+  filtered.forEach(c => {
+    const el = document.createElement('article'); el.className='course-card';
+    el.innerHTML = `<div class="course-thumb"><img src="${c.thumbnail}" alt="${c.title}"></div>
+      <div class="course-body"><strong>${c.title}</strong><div class="meta">${c.desc}</div><div style="margin-top:8px"><button class="btn primary" data-action="open" data-id="${c.id}">Открыть</button></div></div>`;
+    courseGrid.appendChild(el);
+  });
+  courseCount.textContent = `${filtered.length} курсов`;
+});
+
+// open course from dynamic rendering
+courseGrid.addEventListener('click', (e)=> {
+  const btn = e.target.closest('button');
+  if(btn && btn.dataset.action === 'open'){ openCourse(Number(btn.dataset.id)); }
+});
+
+// show course when enrolled via enroll button in catalog
+document.querySelectorAll('[data-action="enroll"]').forEach(()=>{});
+
+// my-courses link handling already wired.
+
+// theme toggle
+document.getElementById('theme-toggle').addEventListener('click', ()=>{
+  document.getElementById('app').classList.toggle('colorful');
+});
+
+// load saved courses on start
+function init(){
+  courses = loadJSON(LS_KEYS.courses, SAMPLE);
+  profile = loadJSON(LS_KEYS.profile, profile);
+  renderCatalog();
+  updateProfilePanel();
+}
+init();
+
+</script>
+</body>
+</html>
